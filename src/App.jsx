@@ -1,28 +1,41 @@
-import { useState } from "react"
+import { Children, useState } from "react"
 import json from "./data.json"
 import "./App.css"
 
-const DisplayComment = ( {data} ) => {
+const DisplayComment = ( { data, handleAddBtn, handleDeleteBtn } ) => {
 
-  const [isExpand, setIsExpand] = useState(false);
+  const [isExpand, setIsExpand] = useState({});
+
+  const handleExpandBtn = (node) => {
+    setIsExpand((prev) => ({...prev, [node.comment] : !prev[node.comment]}))
+  }
 
   return (
-    <div className="w-full">
+    <div className="flex justify-center items-center">
+    <div >
       {
         data.map((node, index) => {
-          return <div key={node.id} className="mt-3 text-sm text-justify flex justify-center items-center">
+          return <div 
+          key={node.id} 
+          className="mt-3 text-sm text-left pl-5">
            <div 
-            > <span className="font-bold cursor-pointer">{isExpand ? " - " : " + "}</span> 
+            > <span 
+            onClick={() => handleExpandBtn(node)} className="font-bold cursor-pointer">{isExpand?.[node.comment] ? " - " : " + "}</span> 
             {node.comment} <span>
-              <button className="border-1 mx-2 text-[0.7rem]rounded-lg bg-gray-200 ">Add</button>
-              <button className="border-1">Delete</button>
+              <button 
+              className="border-1 mx-2 text-[10px] rounded-lg px-4 cursor-pointer" 
+              onClick={() => handleAddBtn(node.id)}>Add</button>
+              <button 
+              className="border-1 rounded-lg text-[10px] cursor-pointer px-4"
+              onClick={() => handleDeleteBtn(node.id)}>Delete</button>
             </span>
-            {node.children && <DisplayComment data={node.children} />}
+            {isExpand?.[node.comment] && node.children && <DisplayComment data={node.children} handleAddBtn={handleAddBtn} handleDeleteBtn={handleDeleteBtn} />}
             </div>
           </div>
         })
       }
       
+    </div>
     </div>
   )
 }
@@ -41,6 +54,52 @@ const App = () => {
     setCommentMessage("");
   }
 
+  const handleAddBtn = (parentId) => {
+    
+    const newComment = prompt("Type your comment");
+    if(newComment === null || newComment.trim() === "") {
+      return;
+    }
+
+    const updateTree = (list) => {
+
+      return list.map((node, index) => {
+        if(node.id === parentId) {
+          return {
+            ...node,
+            children : [
+              ...node.children,
+              {id : Date.now(), comment : newComment, children : []}
+            ]
+          }
+        }
+
+        if(node.children) {
+          return {...node, children : updateTree(node.children)}
+        }
+
+        return node;
+      })
+    }
+
+    setData((prev) => updateTree(prev))
+  }
+
+  const handleDeleteBtn = (parentId) => {
+
+    const updateTree = (list) => {
+      return list.filter((node, index) => node.id !== parentId).map((node) => {
+        if(node.children) {
+          return {...node, children : updateTree(node.children)}
+        }
+
+        return node;
+      })
+    }
+
+    setData((prev) => updateTree(prev))
+  }
+
   return (
     <div className="text-center">
       <h1 className="mt-4 text-3xl">Comment Section</h1>
@@ -49,14 +108,15 @@ const App = () => {
 
         <input type="text" 
         placeholder="leave your comment..." 
-        className="mt-10 border-1 p-1 rounded-lg outline-none"
+        className="w-90 mt-10 border-1 p-1 rounded-lg outline-none"
+        value={commentMessage}
         onChange={(e) => setCommentMessage(e.target.value)}/>
 
         <button 
         className="ml-2 border-1 p-1 rounded-lg cursor-pointer"
         onClick={() => handleOnClick()} >send</button>
 
-        <DisplayComment data={data} />
+        <DisplayComment data={data} handleAddBtn={handleAddBtn} handleDeleteBtn={handleDeleteBtn} />
 
       </div>
     </div>
